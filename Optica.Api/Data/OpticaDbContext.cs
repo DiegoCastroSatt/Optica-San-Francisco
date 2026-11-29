@@ -307,6 +307,8 @@ public class OpticaDbContext : DbContext
             entity.Property(p => p.StockMinimo).HasColumnName("stock_minimo").IsRequired();
             entity.Property(p => p.Estado).HasColumnName("estado").HasMaxLength(9).IsRequired();
             entity.Property(p => p.RutaImagen).HasColumnName("ruta_imagen").HasMaxLength(255);
+            entity.Property(p => p.ImagenesJson).HasColumnName("imagenes_json").HasColumnType("json");
+            entity.Ignore(p => p.RutasImagenes);
             entity.HasIndex(p => p.Codigo).IsUnique();
             entity.HasIndex(p => new { p.Nombre, p.IdProducto }).HasDatabaseName("idx_productos_nombre");
         });
@@ -354,8 +356,10 @@ public class OpticaDbContext : DbContext
             entity.Property(p => p.IdPedido).HasColumnName("id_pedido");
             entity.Property(p => p.Rut).HasColumnName("rut");
             entity.Property(p => p.IdReceta).HasColumnName("id_receta");
+            entity.Property(p => p.TokenCotizacion).HasColumnName("token_cotizacion").HasMaxLength(36);
             entity.Property(p => p.Fecha).HasColumnName("fecha");
             entity.HasIndex(p => p.Rut).HasDatabaseName("idx_pedidos_cliente");
+            entity.HasIndex(p => p.TokenCotizacion).IsUnique().HasDatabaseName("uq_pedidos_token_cotizacion");
             entity.Property(p => p.Estado).HasColumnName("estado");
             entity.Property(p => p.Total).HasColumnName("total").HasPrecision(10, 2);
             entity.Property(p => p.Anotaciones).HasColumnName("anotaciones");

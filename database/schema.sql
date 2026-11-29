@@ -90,6 +90,7 @@ stock INT NOT NULL DEFAULT 0,
 stock_minimo INT NOT NULL DEFAULT 0,
 estado ENUM('Disponible', 'Agotado') NOT NULL DEFAULT 'Disponible',
 ruta_imagen VARCHAR(255),
+imagenes_json JSON NULL,
 id_tipo_marco INT NULL,
 CONSTRAINT fk_producto_tipo_marco FOREIGN KEY (id_tipo_marco) REFERENCES tipos_marco(id_tipo_marco) ON DELETE SET NULL
 );
@@ -115,6 +116,7 @@ CREATE TABLE pedidos (
 id_pedido INT AUTO_INCREMENT PRIMARY KEY,
 rut VARCHAR(12) NOT NULL,
 id_receta INT,
+token_cotizacion VARCHAR(36) NULL,
 fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 estado ENUM('Pendiente', 'En proceso', 'Listo', 'Entregado', 'Cancelado')
 NOT NULL DEFAULT 'Pendiente',
@@ -129,7 +131,9 @@ ON DELETE RESTRICT
 ON UPDATE CASCADE,
 CONSTRAINT fk_pedidos_receta
 FOREIGN KEY (id_receta) REFERENCES recetas(id_receta)
-ON DELETE SET NULL
+ON DELETE SET NULL,
+CONSTRAINT uq_pedidos_token_cotizacion
+UNIQUE (token_cotizacion)
 );
 
 CREATE TABLE ventas (
