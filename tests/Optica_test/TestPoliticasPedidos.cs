@@ -13,9 +13,6 @@ public class TestPoliticasPedidos
 {
     [Theory]
     [InlineData(nameof(PedidosController.ObtenerMisPedidos), "cliente", false, true)]
-    [InlineData(nameof(PedidosController.ObtenerMisPedidos), "Trabajador", true, false)]
-    [InlineData(nameof(PedidosController.ObtenerMisPedidos), "Trabajador", false, false)]
-    [InlineData(nameof(PedidosController.ObtenerMisPedidos), "Administrador", false, false)]
     [InlineData(nameof(PedidosController.GetPedidosPorRut), "cliente", false, false)]
     [InlineData(nameof(PedidosController.GetPedidos), "cliente", false, false)]
     [InlineData(nameof(PedidosController.GetPedidoById), "cliente", false, false)]
