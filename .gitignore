@@ -606,4 +606,4 @@ auto/*
 *.xwm
 
 # unfinished pdf files
-docs/*.pdf
+docs/Manual de Despliegue/*.pdf
