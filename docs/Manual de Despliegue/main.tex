@@ -1,4 +1,3 @@
-%% Overleaf			
 %% Software Manual and Technical Document Template	
 %% 									
 %% This provides an example of a software manual created in Overleaf.
@@ -14,16 +13,17 @@
 \renewcommand{\listoflistingscaption}{List of Code Listings}
 \usepackage{hyperref}  % for hyperlinks
 \usepackage[a4paper,top=4.2cm,bottom=4.2cm,left=3.5cm,right=3.5cm]{geometry} % for setting page size and margins
+\usepackage{dirtree}
+\usepackage{subfiles}
 
 % Custom macros used in this example document
 \newcommand{\doclink}[2]{\href{#1}{#2}\footnote{\url{#1}}}
 \newcommand{\cs}[1]{\texttt{\textbackslash #1}}
 
 % Frontmatter data; appears on title page
-\title{Technical Document \\Template}
-\version{2.3.1}
-\author{Overleaf}
-\softwarelogo{\includegraphics[width=8cm]{logo}}
+\title{Manual de Despliegue}
+\author{}
+\softwarelogo{\includegraphics[width=8cm]{figs/favicon-san-francisco-transparente.png}}
 
 \begin{document}
 
@@ -33,25 +33,26 @@
 \listoflistings
 \newpage
 
-\section{Introduction}
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
 
-This document is an example of a software manual created using \LaTeX\ and Overleaf. It provides a nice clean format for producing this type of technical document. 
+Este manual entrega las instrucciones necesarias para desplegar el sitio web de la Óptica San Francisco, tanto de forma local como en la nube. El documento también incluye el stack tecnológico que utiliza la plataforma, su arquitectura y soluciones a problemas comunes que puedan surgir durante el proceso de despliegue.
 
-Simply start writing your document and use the Recompile button to view the updated PDF preview. Examples of commonly used commands and features can be found in the sections below, to help you get started.
 
-To change the logo shown on the front page, simply upload your own logo image file (via the file-tree menu) to replace the default logo.pdf file. 
+\subfile{cap1_arquitectura}
 
-Once you're familiar with the editor, you can find various project settings in the Overleaf menu, accessed via the button in the very top left of the editor. To view tutorials, user guides, and further documentation, please visit our \doclink{https://www.overleaf.com/learn}{help library}. If you haven't used \LaTeX\ before, our \doclink{https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes}{Learn \LaTeX\ in 30 minutes} tutorial is an excellent place to start.
+\subfile{cap2_requisitos}
 
-For large documents, it can be useful to split the document into multiple source files.
-Double-clicking on text in Overleaf's PDF preview will take you directly to the corresponding code in the editor.
+\subfile{cap3_configuración}
 
-\section{Including code samples}
+\subfile{cap4_ejecuciónlocal}
 
-\input{code-samples}
+\subfile{cap5_ejecuciónnube}
 
-\section{Some further examples to get started}
+\subfile{cap6_basededatos}
 
-\input{further-examples}
+\subfile{cap7_optimizacionbd}
+
+\subfile{cap8_problemascomunes}
 
 \end{document}

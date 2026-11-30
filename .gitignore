@@ -604,3 +604,6 @@ auto/*
 
 # xwatermark package
 *.xwm
+
+# unfinished pdf files
+docs/*.pdf
