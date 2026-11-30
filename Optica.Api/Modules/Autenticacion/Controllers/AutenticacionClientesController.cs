@@ -2,9 +2,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Optica.Api.Data;
 using Optica.Api.Modules.Accesos;
+using Optica.Api.Modules.Autenticacion;
 using Optica.Api.Modules.Autenticacion.DTOs;
 using Optica.Api.Modules.Autenticacion.Interfaces;
 using Optica.Api.Modules.Autenticacion.Services;
@@ -26,6 +28,7 @@ public sealed class AutenticacionClientesController(
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     public async Task<ActionResult<ClienteSesionResponse>> IniciarSesion(
         LoginClienteRequest request, CancellationToken cancellationToken)
     {
@@ -61,6 +64,7 @@ public sealed class AutenticacionClientesController(
 
     [AllowAnonymous]
     [HttpPost("registro")]
+    [EnableRateLimiting(LimitesSolicitudes.Registro)]
     public async Task<IActionResult> Registrar(
         RegistroClienteRequest request, CancellationToken cancellationToken)
     {
@@ -168,6 +172,7 @@ public sealed class AutenticacionClientesController(
 
     [AllowAnonymous]
     [HttpPost("registro/confirmacion/reenviar")]
+    [EnableRateLimiting(LimitesSolicitudes.EnvioCorreo)]
     public async Task<IActionResult> ReenviarConfirmacion(
         [FromBody] ReenviarConfirmacionClienteRequest request,
         CancellationToken cancellationToken)
@@ -181,6 +186,7 @@ public sealed class AutenticacionClientesController(
 
     [AllowAnonymous]
     [HttpPost("recuperacion/solicitar")]
+    [EnableRateLimiting(LimitesSolicitudes.EnvioCorreo)]
     public async Task<IActionResult> SolicitarRecuperacion(
         [FromBody] SolicitarRecuperacionRequest request,
         CancellationToken cancellationToken)
@@ -207,6 +213,7 @@ public sealed class AutenticacionClientesController(
 
     [AllowAnonymous]
     [HttpPost("recuperacion/confirmar")]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     public async Task<IActionResult> ConfirmarRecuperacion(
         [FromBody] ConfirmarRecuperacionRequest request,
         CancellationToken cancellationToken)
@@ -259,6 +266,7 @@ public sealed class AutenticacionClientesController(
 
     [Authorize(Policy = Politica)]
     [HttpDelete("cuenta")]
+    [EnableRateLimiting(LimitesSolicitudes.EliminacionCuenta)]
     public async Task<IActionResult> EliminarCuenta(
         [FromBody] EliminarCuentaClienteRequest request,
         [FromServices] EliminacionCuentaClienteService eliminacion,

@@ -27,6 +27,17 @@ public sealed class EliminacionCuentaClienteService(
 
     public static bool EsRutAnonimo(string rut) => rut.StartsWith(PrefijoRutAnonimo, StringComparison.Ordinal);
 
+    // Quita los datos que identifican a la persona y deja la ficha inactiva, conservando su id.
+    public static void AnonimizarFicha(Cliente cliente)
+    {
+        cliente.Nombre = NombreAnonimo;
+        cliente.Apellido = ApellidoAnonimo;
+        cliente.Rut = CrearRutAnonimo(cliente.IdCliente);
+        cliente.Telefono = null;
+        cliente.Correo = null;
+        cliente.Estado = "Inactivo";
+    }
+
     public async Task<ResultadoEliminacionCuenta> EliminarAsync(
         int idCliente, string contrasenaActual, CancellationToken cancellationToken)
     {
@@ -55,12 +66,7 @@ public sealed class EliminacionCuentaClienteService(
         db.CuentasCliente.Remove(cuenta);
 
         // 2. Anonimizar la ficha. En MySQL, ON UPDATE CASCADE propaga el nuevo RUT a pedidos.
-        cliente.Nombre = NombreAnonimo;
-        cliente.Apellido = ApellidoAnonimo;
-        cliente.Rut = rutAnonimo;
-        cliente.Telefono = null;
-        cliente.Correo = null;
-        cliente.Estado = "Inactivo";
+        AnonimizarFicha(cliente);
         await db.SaveChangesAsync(cancellationToken);
 
         // Pedidos: se conservan montos, fechas y estados; se limpia el texto libre.

@@ -89,7 +89,11 @@ export class LoginComponent implements OnDestroy {
         this.cargandoLogin.set(false);
         this.errorLogin.set(error.status === 401
           ? 'No fue posible iniciar sesión. Revisa tus datos. Si no tienes cuenta, regístrate; si acabas de crearla, confirma tu correo.'
-          : 'No se pudo conectar con el servidor. Inténtalo nuevamente más tarde.');
+          : error.status === 429
+            ? (typeof error.error?.mensaje === 'string'
+              ? error.error.mensaje
+              : 'Hiciste demasiados intentos en poco tiempo. Espera unos minutos e inténtalo nuevamente.')
+            : 'No se pudo conectar con el servidor. Inténtalo nuevamente más tarde.');
       }
     });
   }
