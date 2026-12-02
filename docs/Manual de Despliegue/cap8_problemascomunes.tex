@@ -1,0 +1,41 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\section{Problemas comunes}
+
+Antes de buscar otra solución, conviene revisar los registros del servicio afectado: en local, \texttt{docker compose logs -\allowbreak{}-\allowbreak{}tail=\allowbreak{}80 backend}; en Render, la pestaña \emph{Logs} del servicio.
+
+\begin{longtable}{|p{4.2cm}|p{8.8cm}|}
+\hline
+\textbf{Síntoma} & \textbf{Comprobación y solución} \\
+\hline
+\endhead
+Docker no responde & Iniciar Docker Desktop o Docker Engine y comprobar con \texttt{docker info}. \\
+\hline
+Puerto ocupado & Detener el otro servicio o ajustar puertos y URL de forma coherente (4200, 8080 y 3307). \\
+\hline
+MySQL no cambia de contraseña & \texttt{MYSQL\_ROOT\_PASSWORD} solo inicializa un volumen vacío. En un volumen existente se usa la contraseña vigente y se cambia dentro de MySQL; no se deben borrar los datos para resolverlo. \\
+\hline
+La API no conecta a MySQL & Verificar host, puerto, base, usuario y TLS. En local se usa \texttt{database:3306} dentro de Compose; en Render, el host asignado. \\
+\hline
+\texttt{Unknown column 'p.\allowbreak{}imagenes\_\allowbreak{}json'} & La base no tiene la migración \texttt{004\_\allowbreak{}galeria\_\allowbreak{}productos.\allowbreak{}sql}. Aplicarla solo si falta la columna. No recargar \texttt{schema.sql} sobre datos existentes. \\
+\hline
+\texttt{Table 'optica\_\allowbreak{}db.\allowbreak{}avisos\_\allowbreak{}reposicion' doesn't exist} & La base se creó antes de esa funcionalidad y no existe un script de migración. Crear la tabla con la definición del capítulo 6. \\
+\hline
+La sesión local no se mantiene & Usar \texttt{compose.local.yml} con \texttt{Development} y abrir el frontend en \texttt{localhost:4200}. En la nube, usar \texttt{Production} y HTTPS. \\
+\hline
+403 o bloqueo de origen & Verificar que \texttt{Cors\_\allowbreak{}\_\allowbreak{}AllowedOrigins\_\allowbreak{}\_\allowbreak{}0} coincida exactamente con el origen real del navegador, sin barra final. \\
+\hline
+502 desde el frontend & Revisar que \texttt{API\_PROXY\_TARGET} use HTTPS, que la API esté disponible y los registros de Express. \\
+\hline
+Fotos perdidas tras publicar & Comprobar el disco y \texttt{ASPNETCORE\_WEBROOT}, y transferir los archivos anteriores. MySQL conserva las rutas, no las imágenes. \\
+\hline
+El correo no llega & Verificar remitente, proveedor y variables \texttt{Correo\_\_}. El plan gratuito de Render bloquea SMTP: usar Brevo por HTTPS. \\
+\hline
+No aparece \texttt{/health/db} & Esa ruta solo existe en el ambiente E2E. En producción se usa el listado público del catálogo como control de salud. \\
+\hline
+Falla la compilación & Leer el primer error, revisar el \emph{lockfile}, el Dockerfile y el presupuesto de Angular. No aumentar límites sin revisar la causa. \\
+\hline
+\end{longtable}
+
+\end{document}

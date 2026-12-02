@@ -1,0 +1,161 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\section{Despliegue en la nube}
+
+La plataforma se despliega en Render como tres servicios independientes: una base de datos MySQL, un servicio web para la API y un servicio web para el frontend. El repositorio no contiene un workflow de publicación: el despliegue lo gestiona Render a partir de la rama conectada, y las migraciones de base de datos se aplican siempre de forma manual.
+
+\subsection{Preparar un ambiente independiente}
+
+Se recomienda crear un proyecto de pruebas en Render con base de datos, claves, discos y remitente de correo separados de producción. Se conecta la cuenta de GitHub y se selecciona la rama o el commit aprobado. Para producción se repite la configuración con recursos propios y datos reales autorizados.
+
+\subsection{Crear o conectar MySQL}
+% VERIFICAR con el equipo: si la base real está en Render (Private Service) o en un MySQL externo.
+
+Si ya existe un MySQL externo, hay que obtener host, puerto, base, usuario y los requisitos TLS. Si se aloja en Render, se crea un \emph{Private Service} con Docker a partir de la imagen de MySQL 8, configurando las variables \texttt{MYSQL\_\allowbreak{}DATABASE=\allowbreak{}optica\_\allowbreak{}db}, \texttt{MYSQL\_USER}, \texttt{MYSQL\_PASSWORD} y \texttt{MYSQL\_ROOT\_PASSWORD}. Debe estar en la misma región que la API y llevar un disco montado en \texttt{/var/lib/mysql}.
+
+Un MySQL privado no es accesible desde Internet: se entra mediante la \emph{Shell} del servicio o un acceso autorizado a su red. Allí se puede abrir \texttt{mysql -u root -p} y ejecutar el contenido del esquema. Nunca se debe abrir el puerto públicamente para evitar este paso. El esquema debe inicializarse y verificarse antes de activar la API.
+
+\subsection{Servicio web de la API}
+
+\begin{center}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Campo de Render} & \textbf{Valor} \\
+\hline
+Repositorio y rama & \texttt{Optica-San-Francisco}, versión aprobada \\
+\hline
+Language & Docker \\
+\hline
+Root Directory & \texttt{Optica.Api} \\
+\hline
+Dockerfile Path & \texttt{./Dockerfile} \\
+\hline
+Docker Command & Vacío: se usa el \texttt{ENTRYPOINT} del Dockerfile \\
+\hline
+\texttt{PORT}, \texttt{ASPNETCORE\_URLS} & \texttt{8080} y \texttt{http://+:8080} \\
+\hline
+\texttt{ASPNETCORE\_ENVIRONMENT} & \texttt{Production} \\
+\hline
+\texttt{ConnectionStrings\_\allowbreak{}\_\allowbreak{}OpticaDb} & \texttt{Server=\allowbreak{}<HOST>;Port=\allowbreak{}<PUERTO>;Database=\allowbreak{}optica\_\allowbreak{}db;User=\allowbreak{}<USUARIO>;Password=\allowbreak{}<CLAVE>;} \\
+\hline
+\texttt{Cors\_\allowbreak{}\_\allowbreak{}AllowedOrigins\_\allowbreak{}\_\allowbreak{}0} & \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}<DOMINIO\_\allowbreak{}FRONTEND>}, sin barra final \\
+\hline
+Health Check Path & \texttt{/\allowbreak{}api/\allowbreak{}Productos/\allowbreak{}pagina?\allowbreak{}pagina=\allowbreak{}1\&\allowbreak{}tamano=\allowbreak{}1} \\
+\hline
+\end{tabular}
+\end{center}
+
+Las variables se registran en \emph{Environment} sin guardar secretos en Git. Para un MySQL externo se añaden las opciones TLS que exija el proveedor. No se debe usar el host \texttt{database} del Compose local: en Render se usa el host privado o externo asignado.
+
+La ruta \texttt{/health/db} solo existe en el ambiente E2E; por eso el control de salud consulta un listado público pequeño del catálogo. Swagger queda disponible en \texttt{/swagger}.
+
+\subsection{Registrar las URL}
+
+Primero se copia la URL HTTPS asignada a la API. Luego se crea el frontend y su URL final se agrega a \texttt{Cors\_\allowbreak{}\_\allowbreak{}AllowedOrigins\_\allowbreak{}\_\allowbreak{}0} de la API. Las validaciones de origen también protegen las operaciones autenticadas, por lo que hay que guardar y desplegar nuevamente la API al completar ese dato.
+
+\subsection{Servicio web del frontend}
+
+\begin{center}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Campo o variable} & \textbf{Valor} \\
+\hline
+Language & Docker \\
+\hline
+Root Directory & \texttt{Optica\_front} \\
+\hline
+Dockerfile Path & \texttt{./Dockerfile} \\
+\hline
+Docker Command & Vacío: el Dockerfile ejecuta \texttt{server.mjs} \\
+\hline
+\texttt{NODE\_ENV} & \texttt{production} \\
+\hline
+\texttt{API\_PROXY\_TARGET} & \texttt{https://<DOMINIO\_API>} \\
+\hline
+\texttt{PORT} & Se conserva el valor de Render; Express lo lee al arrancar \\
+\hline
+Health Check Path & \texttt{/} \\
+\hline
+\end{tabular}
+\end{center}
+
+\texttt{API\_PROXY\_TARGET} debe usar HTTPS. Las llamadas del navegador se realizan bajo el mismo dominio del frontend, lo que mantiene las cookies de sesión; el interceptor de la aplicación ya ajusta el origen en producción, por lo que no es necesario reemplazar rutas locales en el código. Si el servicio tiene un dominio propio, debe incorporarse a \texttt{hostsPermitidos} en \texttt{src/server.ts}, y también actualizarse CORS y los enlaces de correo. Si cambia el host de la API, se revisa además el respaldo en \texttt{shared/\allowbreak{}services/\allowbreak{}api-\allowbreak{}origin.\allowbreak{}ts}.
+
+\subsection{Configurar el correo en la API}
+
+\begin{center}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Variable en Render} & \textbf{Uso} \\
+\hline
+\texttt{Correo\_\_BrevoApiKey} & Clave privada de Brevo; activa el envío por HTTPS y tiene prioridad sobre SMTP. \\
+\hline
+\texttt{Correo\_\_Remitente} & Correo autorizado en el proveedor. \\
+\hline
+\texttt{Correo\_\allowbreak{}\_\allowbreak{}NombreRemitente} & Nombre visible de la óptica. \\
+\hline
+\texttt{Correo\_\allowbreak{}\_\allowbreak{}UrlBaseFrontend} & \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}<DOMINIO\_\allowbreak{}FRONTEND>} \\
+\hline
+\texttt{Correo\_\_UrlBaseApi} & \texttt{https://<DOMINIO\_API>} \\
+\hline
+Alternativa SMTP & \texttt{Correo\_\_SmtpHost}, \texttt{Correo\_\_Puerto}, \texttt{Correo\_\_Usuario}, \texttt{Correo\_\_Clave} y \texttt{Correo\_\_UsarTls}. \\
+\hline
+\end{tabular}
+\end{center}
+
+El plan gratuito de Render bloquea las conexiones salientes SMTP en los puertos 25, 465 y 587, por lo que en ese plan se debe usar Brevo por HTTPS. Conviene probar un envío a un destinatario controlado y comprobar que los enlaces abran el ambiente correcto.
+
+\subsection{Validación y despliegue}
+
+El workflow \texttt{.\allowbreak{}github/\allowbreak{}workflows/\allowbreak{}tests.\allowbreak{}yml} se ejecuta con cada \emph{pull request} hacia \texttt{main}, con cada \emph{push} a \texttt{main} y de forma manual. Tiene tres trabajos independientes: pruebas de la API en .NET, pruebas y compilación de Angular, y pruebas E2E con Playwright sobre un Compose aislado. El workflow solo valida el código; no contiene un trabajo de publicación.
+
+% VERIFICAR con el equipo: configuración de Auto-Deploy en Render y reglas de protección de rama en GitHub.
+En Render se recomienda usar \emph{Auto-Deploy} con la opción \emph{After CI Checks Pass}, o mantenerlo desactivado y desplegar manualmente tras validar los resultados. Para impedir el merge cuando falla una prueba, la protección de rama de GitHub debe exigir esos checks. Las migraciones se aplican como un paso controlado antes de publicar código que las necesite: un merge no ejecuta los scripts SQL.
+
+\subsection{Disco persistente para imágenes y claves}
+
+Render usa archivos efímeros salvo dentro de un disco persistente. Las imágenes subidas y las claves de protección de datos de la API deben guardarse en un disco, y las claves deben permanecer fuera de la carpeta pública.
+
+% VERIFICAR con el equipo: si el servicio desplegado ya usa un disco en /var/opt/optica y este ENTRYPOINT.
+Para ello se usa un plan compatible con discos y un disco montado en \texttt{/var/opt/optica}. Antes de compilar la versión destinada a ese ambiente, se reemplaza el \texttt{ENTRYPOINT} final de \texttt{Optica.Api/Dockerfile} por el siguiente.
+
+\begin{listing}[htbp]
+\begin{minted}{docker}
+ENTRYPOINT ["/bin/sh", "-c", \
+  "mkdir -p /var/opt/optica/wwwroot/uploads /var/opt/optica/keys && exec dotnet Optica.Api.dll"]
+\end{minted}
+\caption{\texttt{ENTRYPOINT} para usar un disco persistente.}
+\end{listing}
+
+\begin{center}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Variable o recurso} & \textbf{Valor} \\
+\hline
+Mount Path del disco & \texttt{/var/opt/optica} \\
+\hline
+\texttt{ASPNETCORE\_WEBROOT} & \texttt{/\allowbreak{}var/\allowbreak{}opt/\allowbreak{}optica/\allowbreak{}wwwroot} \\
+\hline
+\texttt{DataProtection\_\allowbreak{}\_\allowbreak{}KeysPath} & \texttt{/var/opt/optica/keys} \\
+\hline
+\end{tabular}
+\end{center}
+
+Si ya existen archivos y claves, se respaldan y se copian al disco: las claves a \texttt{keys} y las imágenes a \texttt{wwwroot/uploads}, conservando nombres y permisos, porque el nuevo montaje no los copia automáticamente. Mientras se usen archivos locales debe mantenerse una sola instancia de la API; varias instancias requerirían almacenamiento compartido y adaptar la aplicación.
+
+\subsection{Publicar y comprobar}
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+curl -f "https://<DOMINIO_API>/api/Productos/pagina?pagina=1&tamano=1"
+curl -I "https://<DOMINIO_FRONTEND>/"
+\end{minted}
+\caption{Comprobaciones básicas tras publicar.}
+\end{listing}
+
+Se abre el frontend por HTTPS y se verifica: catálogo y paginación; inicio y cierre de sesión; creación de un pedido controlado; carga de una y varias fotos con selección de la principal; permiso de cámara; y recepción de un correo con la apertura de sus enlaces. Luego se reinicia el servicio de forma controlada y se confirma que las fotos siguen disponibles.
+
+Producción se considera aprobada cuando los flujos funcionan, el commit desplegado es el esperado y existe un respaldo restaurable. Se debe conservar el commit anterior: un \emph{rollback} del código no deshace los cambios SQL ni recupera archivos.
+
+\end{document}

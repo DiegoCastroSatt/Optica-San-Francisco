@@ -1,0 +1,51 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\section{Requisitos previos}
+
+Para la ejecución local basta con Docker. Las demás herramientas solo se necesitan para desarrollar sin contenedores o para operar una base remota.
+
+\begin{center}
+\begin{tabular}{|p{3.8cm}|p{9.2cm}|}
+\hline
+\textbf{Requisito} & \textbf{Versión o uso} \\
+\hline
+Git & Acceso al repositorio \texttt{Optica-San-Francisco} en GitHub. \\
+\hline
+Docker y Compose & Docker Desktop o Docker Engine con Compose v2. Es el camino principal para ejecutar en local. \\
+\hline
+.NET SDK & Versión 10.0. Necesario para desarrollo directo y para generar el hash del primer administrador. \\
+\hline
+Node.js y npm & Node 22, compatible con Angular 21. Las dependencias se instalan con \texttt{npm ci}. \\
+\hline
+MySQL & Versión 8.0 u 8.4. Compose usa la imagen \texttt{mysql:8.0}. \\
+\hline
+Cliente MySQL & \texttt{mysql} y \texttt{mysqldump}, para operar una base remota. En local se puede usar el contenedor. \\
+\hline
+Cuentas de nube & GitHub, Render y un proveedor de correo (Brevo o SMTP). \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Preparación del equipo}
+
+Se comprueba que las herramientas estén instaladas y se descarga el código.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+git --version
+docker --version
+docker compose version
+dotnet --version
+node --version
+
+git clone https://github.com/DiegoCastroSatt/Optica-San-Francisco.git
+cd Optica-San-Francisco
+git checkout main
+\end{minted}
+\caption{Verificación de herramientas y descarga del repositorio.}
+\end{listing}
+
+Docker debe estar iniciado. Si los puertos 4200, 8080 o 3307 ya están ocupados, hay que detener el servicio que los usa o cambiar de forma coherente los puertos y las URL de la instalación local.
+
+\end{document}

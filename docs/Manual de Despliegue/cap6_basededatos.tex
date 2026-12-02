@@ -1,0 +1,156 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\section{Base de datos}
+
+La aplicación usa MySQL 8.0 con \texttt{utf8mb4} y \texttt{utf8mb4\_unicode\_ci}. La base se llama \texttt{optica\_db}. El esquema canónico está en \texttt{database/schema.sql}; \texttt{database/insert.sql} aporta datos de ejemplo y \texttt{database/e2e/} contiene el seed sintético de las pruebas automáticas.
+
+\subsection{Crear una base vacía}
+
+En local, Docker Compose importa \texttt{schema.sql} automáticamente, pero solo al crear el volumen de MySQL. En una instalación remota vacía se importa con una cuenta autorizada.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+mysql -h <HOST> -P <PUERTO> -u <USUARIO> -p < database/schema.sql
+\end{minted}
+\caption{Importación del esquema en una base remota vacía.}
+\end{listing}
+
+Si el proveedor asigna otro nombre de base y no permite \texttt{CREATE DATABASE}, se prepara una copia del script que use la base asignada, sin cambiar el esquema versionado. Ese mismo nombre debe usarse en la conexión de la API y en los scripts que se apliquen después.
+
+\subsection{Aplicar cambios a una base existente}
+
+Cambiar \texttt{schema.sql} no actualiza una base ya inicializada, y el arranque no ejecuta migraciones. Para una base existente se debe, en este orden: hacer un respaldo, revisar la estructura instalada y ejecutar solo las migraciones pendientes. Conviene registrar cada archivo aplicado con su fecha, entorno y versión.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+mysqldump -h <HOST> -P <PUERTO> -u <USUARIO> -p \
+  --single-transaction --no-tablespaces optica_db > respaldo.sql
+
+mysql -h <HOST> -P <PUERTO> -u <USUARIO> -p optica_db \
+  < database/migraciones/004_galeria_productos.sql
+\end{minted}
+\caption{Respaldo y aplicación de una migración.}
+\end{listing}
+
+\begin{center}
+\begin{tabular}{|p{5.6cm}|p{7.4cm}|}
+\hline
+\textbf{Migración} & \textbf{Cambio y comprobación previa} \\
+\hline
+\texttt{001\_\allowbreak{}fk\_\allowbreak{}pedidos\_\allowbreak{}cliente\_\allowbreak{}on\_\allowbreak{}update\_\allowbreak{}cascade.\allowbreak{}sql} & Redefine la regla de la clave foránea de pedidos. Revisar \texttt{SHOW CREATE TABLE pedidos}. \\
+\hline
+\texttt{002\_\allowbreak{}encuestas\_\allowbreak{}atencion.\allowbreak{}sql} & Crea las tablas de encuestas. Revisar si ya existen. \\
+\hline
+\texttt{003\_\allowbreak{}pedidos\_\allowbreak{}token\_\allowbreak{}cotizacion.\allowbreak{}sql} & Agrega la columna y la restricción única del token de cotización. Verifica si ya existen antes de aplicarse. \\
+\hline
+\texttt{004\_\allowbreak{}galeria\_\allowbreak{}productos.\allowbreak{}sql} & Agrega la columna \texttt{productos.\allowbreak{}imagenes\_\allowbreak{}json}. Aplicar solo si no existe. \\
+\hline
+\end{tabular}
+\end{center}
+
+Antes de aplicar una migración conviene comprobar qué hay instalado.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+USE optica_db;
+SHOW COLUMNS FROM productos LIKE 'imagenes_json';
+SHOW COLUMNS FROM pedidos LIKE 'token_cotizacion';
+SHOW TABLES LIKE 'encuestas_atencion';
+SHOW TABLES LIKE 'avisos_reposicion';
+SHOW INDEX FROM ventas WHERE Key_name='idx_ventas_fecha';
+\end{minted}
+\caption{Comprobaciones previas sobre la base instalada.}
+\end{listing}
+
+\paragraph{Tabla \texttt{avisos\_reposicion}.} Esta tabla está definida en \texttt{schema.sql}, pero no tiene un script en \texttt{database/migraciones/}. Una base creada antes de esa funcionalidad no la tiene, y la API falla con \texttt{Table 'optica\_\allowbreak{}db.\allowbreak{}avisos\_\allowbreak{}reposicion' doesn't exist}. En ese caso se crea manualmente con la misma definición del esquema.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+CREATE TABLE IF NOT EXISTS avisos_reposicion (
+    id_aviso INT AUTO_INCREMENT PRIMARY KEY,
+    rut VARCHAR(12) NOT NULL,
+    id_producto INT NOT NULL,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado ENUM('Abierta', 'Cerrada') NOT NULL DEFAULT 'Abierta',
+    CONSTRAINT fk_avisos_reposicion_cliente
+        FOREIGN KEY (rut) REFERENCES clientes(rut)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_avisos_reposicion_producto
+        FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
+        ON DELETE RESTRICT,
+    INDEX idx_avisos_reposicion_producto_estado (id_producto, estado),
+    INDEX idx_avisos_reposicion_rut_estado (rut, estado)
+);
+\end{minted}
+\caption{Creación manual de \texttt{avisos\_reposicion} en una base existente.}
+\end{listing}
+
+\subsection{Datos iniciales}
+
+\texttt{database/insert.sql} contiene datos de ejemplo: se admite en desarrollo o pruebas, pero no como carga de producción. En producción se crea un administrador propio (siguiente sección) y los catálogos y datos autorizados de la óptica se cargan desde la propia aplicación.
+
+El dump de MySQL contiene rutas y datos, pero no los archivos de imágenes ni las claves de protección. Ambos deben respaldarse aparte, guardando los respaldos fuera del servicio, y conviene hacer una restauración de prueba en otra base antes de depender de ellos.
+
+\subsection{Creación del primer administrador}
+
+Una base vacía no tiene ninguna cuenta administrativa y no existe un registro público de administradores. Un operador autorizado debe crear la cuenta inicial con un hash de ASP.NET Core Identity y un correo controlado, sin usar las credenciales del seed de prueba.
+
+\paragraph{1. Generar el hash sin mostrar la contraseña.} En una carpeta temporal del equipo con .NET SDK 10 se ejecuta \texttt{dotnet new console -\allowbreak{}n CrearHash -\allowbreak{}f net10.\allowbreak{}0}, se entra a \texttt{CrearHash} y se deja \texttt{CrearHash.csproj} así:
+
+\begin{listing}[htbp]
+\begin{minted}{xml}
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>
+\end{minted}
+\caption{\texttt{CrearHash.csproj}.}
+\end{listing}
+
+Luego se reemplaza \texttt{Program.cs} por el siguiente código y se ejecuta \texttt{dotnet run}. Se escribe una contraseña robusta y única (mínimo 12 caracteres); \emph{Enter} finaliza. La contraseña debe guardarse en el gestor de secretos del equipo.
+
+\begin{listing}[htbp]
+\begin{minted}{csharp}
+using System;
+using System.Text;
+using Microsoft.AspNetCore.Identity;
+
+var clave = new StringBuilder();
+Console.Write("Contraseña nueva: ");
+while (true) {
+    var tecla = Console.ReadKey(true);
+    if (tecla.Key == ConsoleKey.Enter) break;
+    if (tecla.Key == ConsoleKey.Backspace) {
+        if (clave.Length > 0) clave.Length--;
+    } else if (!char.IsControl(tecla.KeyChar)) clave.Append(tecla.KeyChar);
+}
+Console.WriteLine();
+if (clave.Length < 12) throw new Exception("Usar al menos 12 caracteres.");
+Console.WriteLine(new PasswordHasher<object>()
+    .HashPassword(new object(), clave.ToString()));
+\end{minted}
+\caption{\texttt{Program.cs} para generar el hash de la contraseña.}
+\end{listing}
+
+\paragraph{2. Insertar la identidad autorizada.} Desde una sesión MySQL autorizada se ejecuta el siguiente SQL, sustituyendo los marcadores. El nombre de usuario no debe contener \texttt{@} ni ser un RUT, y el SQL con el hash real no debe guardarse en Git.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+USE optica_db;
+INSERT INTO trabajador_optica
+  (nombre, nombre_usuario, correo, contrasena, estado, tipo_usuario)
+VALUES
+  ('<NOMBRE>', '<USUARIO_ADMIN>', '<CORREO_AUTORIZADO>',
+   '<HASH_IDENTITY>', 'Activo', 'Administrador');
+\end{minted}
+\caption{Alta del primer administrador.}
+\end{listing}
+
+Se abre el acceso de personal en \texttt{/admin}, se inicia sesión con el usuario elegido y la contraseña original, y se confirma el acceso al panel. El hash y la contraseña deben mantenerse fuera de capturas y documentos compartidos, y los archivos temporales que los contengan deben borrarse.
+
+\end{document}
