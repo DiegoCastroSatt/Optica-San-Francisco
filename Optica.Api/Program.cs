@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Optica.Api.Data;
 using Optica.Api.Modules.AgendaReservas.Models;
+using Optica.Api.Modules.Autenticacion;
 using Optica.Api.Modules.Autenticacion.Interfaces;
 using Optica.Api.Modules.Autenticacion.Repositories;
 using Optica.Api.Modules.Autenticacion.Services;
@@ -108,6 +109,8 @@ builder.Services.AddScoped<IPasswordHasher<CuentaCliente>, PasswordHasher<Cuenta
 builder.Services.AddScoped<AutenticacionClienteService>();
 builder.Services.AddScoped<IInvitacionClienteService, InvitacionClienteService>();
 builder.Services.AddScoped<EliminacionCuentaClienteService>();
+builder.Services.AddScoped<LimpiezaCuentasPendientesService>();
+builder.Services.AddHostedService<LimpiezaCuentasPendientesBackgroundService>();
 builder.Services.AddScoped<InicioSesionService>();
 builder.Services.AddSingleton<EstadoRecuperacion>();
 builder.Services.AddScoped<RecuperacionService>();
@@ -121,6 +124,7 @@ builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AgregarLimitesSolicitudes(builder.Configuration);
 
 var mismoSitioCookie = builder.Environment.IsProduction()
     ? SameSiteMode.None
@@ -200,6 +204,7 @@ app.UseSwaggerUI();
 app.UseRouting();
 app.UseStaticFiles();
 app.UseCors("Angular");
+app.UsarLimitesSolicitudes();
 app.UseAuthentication();
 // Las operaciones con cookie requieren el origen conocido del frontend para evitar CSRF.
 app.Use(async (context, next) =>

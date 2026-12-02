@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Optica.Api.Modules.Autenticacion.DTOs;
 using Optica.Api.Modules.Autenticacion.Interfaces;
 using Optica.Api.Modules.Autenticacion.Services;
@@ -20,6 +21,7 @@ public sealed class AutenticacionController(
 {
     [AllowAnonymous]
     [HttpPost("admin")]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     [ProducesResponseType(typeof(LoginAdministradorResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -43,6 +45,7 @@ public sealed class AutenticacionController(
 
     [AllowAnonymous]
     [HttpPost("admin/recuperacion/solicitar")]
+    [EnableRateLimiting(LimitesSolicitudes.EnvioCorreo)]
     public async Task<IActionResult> SolicitarRecuperacionAdministrador(
         [FromBody] SolicitarRecuperacionAdministradorRequest request,
         CancellationToken cancellationToken)
@@ -69,6 +72,7 @@ public sealed class AutenticacionController(
 
     [AllowAnonymous]
     [HttpPost("admin/recuperacion/confirmar")]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     public async Task<IActionResult> ConfirmarRecuperacionAdministrador(
         [FromBody] ConfirmarRecuperacionAdministradorRequest request,
         CancellationToken cancellationToken)
