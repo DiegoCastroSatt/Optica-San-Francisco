@@ -75,7 +75,7 @@ Autenticación significa cookie HTTP del esquema de personal o cliente; no beare
 | PATCH `/api/Productos/{id}/stock` | `inventario` | `ActualizarStockDto` | Actualiza stock y registra historial. |
 | GET `/api/Productos/{id}/historial-stock?pagina=&tamanoPagina=` | `inventario` | ID, `pagina` (1) y `tamanoPagina` (20) | Historial paginado del producto. |
 | GET `/api/Productos/historial-stock?pagina=&tamanoPagina=` | `inventario` | `pagina` (1), `tamanoPagina` (20) | Historial reciente paginado. |
-| DELETE `/api/Productos/{id}` | `inventario` | ID | Elimina producto si las reglas lo permiten. |
+| DELETE `/api/Productos/{id}` | `inventario` | ID | Elimina el producto; se eliminan en cascada su historial de stock, reseñas y avisos de reposición. Los detalles de venta permanecen con `id_producto` nulo. Devuelve `204`, `404` o `409` si otra restricción impide borrarlo. |
 | GET `/api/Marcos` | `inventario` | — | Marcos. |
 | GET `/api/Marcos/disponibles` | Público | — | Marcos disponibles. |
 | GET `/api/Marcos/formas-lente` | `inventario` | — | Formas de lente. |
