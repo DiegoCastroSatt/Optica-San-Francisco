@@ -3,6 +3,7 @@
 %% This provides an example of a software manual created in Overleaf.
 
 \documentclass{ol-softwaremanual}
+\usepackage[spanish]{babel}
 
 % Packages used in this example
 \usepackage{graphicx}  % for including images
@@ -10,11 +11,15 @@
 \usepackage{minted}    % for code listings
 \usepackage{amsmath}   % for equations and mathematics
 \setminted{style=friendly,fontsize=\small}
-\renewcommand{\listoflistingscaption}{List of Code Listings}
+\renewcommand{\listingscaption}{Listado}
 \usepackage{hyperref}  % for hyperlinks
 \usepackage[a4paper,top=4.2cm,bottom=4.2cm,left=3.5cm,right=3.5cm]{geometry} % for setting page size and margins
 \usepackage{dirtree}
 \usepackage{subfiles}
+\usepackage{longtable}
+\setlength{\emergencystretch}{3em}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 
 % Custom macros used in this example document
 \newcommand{\doclink}[2]{\href{#1}{#2}\footnote{\url{#1}}}
@@ -30,7 +35,6 @@
 \maketitle
 
 \tableofcontents
-\listoflistings
 \newpage
 
 \section*{Introducción}

@@ -3,4 +3,89 @@
 
 \section{Optimización de la base de datos}
 
+\subsection{Consulta de ventas recientes}
+
+El historial obtiene las ventas ordenadas por fecha e identificador. Se evaluó el índice compuesto \texttt{idx\_\allowbreak{}ventas\_\allowbreak{}fecha(fecha,\allowbreak{} id\_\allowbreak{}venta)}, creado explícitamente en \texttt{schema.sql}. No es una clave única ni un índice automático de EF Core. El orden del índice permite devolver la primera página sin ordenar toda la tabla.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+SELECT * FROM ventas
+ORDER BY fecha DESC, id_venta DESC LIMIT 20;
+\end{minted}
+\caption{Consulta de ventas recientes.}
+\end{listing}
+
+La medición se realizó el 24 de noviembre de 2026 en un MySQL 8.4.0 aislado, con el esquema del proyecto y 100.000 ventas sintéticas. Se descartó una ejecución inicial de calentamiento por escenario y se compararon tres ejecuciones posteriores con \texttt{EXPLAIN ANALYZE}, sin \texttt{FORCE INDEX}.
+
+\begin{center}
+\begin{tabular}{|p{3cm}|p{6cm}|p{3cm}|}
+\hline
+\textbf{Escenario} & \textbf{Tiempos del nodo Limit (ms)} & \textbf{Mediana (ms)} \\
+\hline
+Sin índice & 59,0 / 58,5 / 58,3 & 58,5 \\
+\hline
+Con índice & 0,0719 / 0,0667 / 0,0673 & 0,0673 \\
+\hline
+\end{tabular}
+\end{center}
+
+Sin el índice, MySQL leyó las 100.000 filas con un \emph{table scan} y aplicó un \emph{sort}. Con el índice, un \emph{index scan} de \texttt{idx\_ventas\_fecha} en orden inverso devolvió solo 20 filas. \texttt{SHOW INDEX} confirmó \texttt{Non\_unique=1} y las columnas \texttt{fecha} e \texttt{id\_venta}. La mediana bajó aproximadamente un 99,88\,\%.
+
+\textbf{Decisión:} se conserva el índice, porque las ventas se acumulan de forma continua y esta consulta obtiene las más recientes. Es una medición SQL con datos sintéticos y caché caliente: no garantiza la latencia de la API ni de producción. Los índices ocupan espacio y encarecen las escrituras, por lo que no se agregan indiscriminadamente, por ejemplo al historial de stock o a las encuestas.
+
+\subsection{Reproducción de la medición}
+
+Debe usarse una instancia de MySQL de pruebas, vacía y separada. Se importa \texttt{schema.sql} y se confirma que \texttt{ventas} está vacía. El siguiente SQL agrega 100.000 registros ficticios y retira temporalmente el índice; no debe ejecutarse en producción.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+USE optica_db;
+SELECT COUNT(*) FROM ventas; -- Debe devolver 0 antes de continuar.
+CREATE TABLE digito_prueba (n INT PRIMARY KEY);
+INSERT INTO digito_prueba VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9);
+INSERT INTO ventas (fecha, total)
+SELECT DATE_ADD('2020-01-01', INTERVAL MOD(n*7919, 2102400) MINUTE),
+       10000 + MOD(n, 90000)
+FROM (SELECT a.n + 10*b.n + 100*c.n + 1000*d.n + 10000*e.n AS n
+      FROM digito_prueba a CROSS JOIN digito_prueba b
+      CROSS JOIN digito_prueba c CROSS JOIN digito_prueba d
+      CROSS JOIN digito_prueba e) secuencia;
+DROP TABLE digito_prueba;
+ALTER TABLE ventas DROP INDEX idx_ventas_fecha;
+ANALYZE TABLE ventas;
+SELECT VERSION(), COUNT(*) FROM ventas;
+\end{minted}
+\caption{Preparación de la prueba: datos sintéticos y sin índice.}
+\end{listing}
+
+\paragraph{Antes del índice.} Se ejecuta cuatro veces \texttt{EXPLAIN ANALYZE SELECT * FROM ventas ORDER BY fecha DESC,\allowbreak{} id\_\allowbreak{}venta DESC LIMIT 20;}, se descarta la primera y se registran las tres siguientes. En \texttt{actual time=a..b}, \texttt{b} es el tiempo hasta devolver la última fila del nodo: se compara el valor \texttt{b} del nodo \emph{Limit} y se observan las filas leídas por el nodo inferior.
+
+\paragraph{Crear el índice y medir después.}
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+CREATE INDEX idx_ventas_fecha ON ventas(fecha, id_venta);
+ANALYZE TABLE ventas;
+SHOW INDEX FROM ventas WHERE Key_name='idx_ventas_fecha';
+EXPLAIN ANALYZE SELECT * FROM ventas
+ORDER BY fecha DESC, id_venta DESC LIMIT 20;
+\end{minted}
+\caption{Creación del índice y nueva medición.}
+\end{listing}
+
+Se repite cuatro veces, se descarta la primera y se comparan las medianas de las otras tres. Hay que confirmar que el plan muestre \emph{Index scan using idx\_ventas\_fecha} en lugar de asumir que se usa solo porque existe, y guardar la salida de ambos planes, la versión y el volumen de datos como evidencia. Al terminar se retira por completo la instancia de prueba, sin mezclar sus registros con los operativos.
+
+\subsection{Comprobación segura en un ambiente desplegado}
+
+Este bloque no agrega ni elimina datos. En tablas pequeñas MySQL puede elegir un escaneo aunque el índice exista; no se debe forzar el índice ni extrapolar los tiempos de 100.000 filas a cualquier volumen.
+
+\begin{listing}[htbp]
+\begin{minted}{sql}
+SHOW INDEX FROM ventas WHERE Key_name='idx_ventas_fecha';
+EXPLAIN ANALYZE SELECT * FROM ventas
+ORDER BY fecha DESC, id_venta DESC LIMIT 20;
+\end{minted}
+\caption{Verificación en un ambiente ya desplegado.}
+\end{listing}
+
 \end{document}
