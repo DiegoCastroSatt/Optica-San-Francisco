@@ -21,4 +21,8 @@ export class SolicitudesAdminService {
   obtenerTodas(): Observable<AvisoReposicionAdmin[]> {
     return this.http.get<AvisoReposicionAdmin[]>(this.apiUrl, { withCredentials: true });
   }
+
+  obtenerCantidadClientesConSolicitudesAbiertas(): Observable<number> {
+    return this.http.get<number>(`${this.apiUrl}/notificaciones`, { withCredentials: true });
+  }
 }

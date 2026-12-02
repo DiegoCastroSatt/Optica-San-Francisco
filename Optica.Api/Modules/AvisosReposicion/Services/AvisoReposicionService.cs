@@ -54,6 +54,16 @@ public sealed class AvisoReposicionService(
         CancellationToken cancellationToken) =>
         await repositorio.ListarTodas(cancellationToken);
 
+    public async Task<int> ContarClientesConSolicitudesAbiertas(CancellationToken cancellationToken)
+    {
+        var avisos = await repositorio.ListarTodas(cancellationToken);
+        return avisos
+            .Where(aviso => aviso.Estado == "Abierta")
+            .Select(aviso => aviso.RutCliente)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+    }
+
     public async Task ProcesarReposicionesDisponibles(CancellationToken cancellationToken)
     {
         var avisos = await repositorio.ListarPendientesConStock(cancellationToken);

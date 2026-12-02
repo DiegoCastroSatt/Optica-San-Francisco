@@ -16,6 +16,11 @@ public sealed class AvisosReposicionController(IAvisoReposicionService servicio)
     public async Task<IActionResult> ListarTodas(CancellationToken cancellationToken) =>
         Ok(await servicio.ListarTodas(cancellationToken));
 
+    [Authorize(Policy = "inventario")]
+    [HttpGet("notificaciones")]
+    public async Task<IActionResult> ContarClientesConSolicitudesAbiertas(CancellationToken cancellationToken) =>
+        Ok(await servicio.ContarClientesConSolicitudesAbiertas(cancellationToken));
+
     [Authorize(Policy = AutenticacionClientesController.Politica)]
     [HttpPost("producto/{idProducto:int}")]
     public async Task<IActionResult> Crear(int idProducto, CancellationToken cancellationToken)

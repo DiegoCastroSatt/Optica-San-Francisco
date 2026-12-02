@@ -94,6 +94,36 @@ public sealed class TestAvisosReposicion
     }
 
     [Fact]
+    public async Task ContarClientesConSolicitudesAbiertas_CuentaClientesUnicosYOmiteAvisosCerrados()
+    {
+        var repositorio = new RepositorioAvisos
+        {
+            AvisosPendientes =
+            [
+                CrearAvisoAdministracion(),
+                CrearAvisoAdministracion() with { IdAviso = 30, IdProducto = 13 },
+                CrearAvisoAdministracion() with
+                {
+                    IdAviso = 31,
+                    RutCliente = "87654321-0",
+                    Estado = "Abierta"
+                },
+                CrearAvisoAdministracion() with
+                {
+                    IdAviso = 32,
+                    RutCliente = "11222333-4",
+                    Estado = "Cerrada"
+                }
+            ]
+        };
+
+        var cantidad = await CrearServicio(repositorio)
+            .ContarClientesConSolicitudesAbiertas(CancellationToken.None);
+
+        Assert.Equal(2, cantidad);
+    }
+
+    [Fact]
     public async Task ProcesarReposiciones_EnviaCorreoHtmlSeguroYCierraElAviso()
     {
         var repositorio = new RepositorioAvisos
