@@ -105,15 +105,15 @@ test('el cliente solicita reposición, el administrador recibe la notificación 
       await expect(paginaCliente.getByRole('status')).toContainText('Solicitud registrada');
     });
 
-    await test.step('el administrador ve la notificación persistente en el dashboard', async () => {
-      const titulo = `Solicitud de reposición: ${nombre}`;
+    await test.step('el administrador ve la notificación conjunta persistente en el dashboard', async () => {
+      const titulo = 'Solicitudes de reposición';
       const notificacion = paginaAdministrador
         .locator('#panel-notificaciones')
         .getByRole('listitem')
         .filter({ hasText: titulo });
       await paginaAdministrador.getByRole('button', { name: /Notificaciones:/ }).click();
       await expect(notificacion).toBeVisible({ timeout: 45_000 });
-      await expect(notificacion).toContainText('Cliente E2E solicitó un aviso');
+      await expect(notificacion).toContainText(/Usted tiene solicitudes de reposición de [1-9]\d* clientes\./);
       await expect(
         notificacion.locator('[data-tipo="advertencia"].notificacion-sistema'),
       ).toBeVisible();
