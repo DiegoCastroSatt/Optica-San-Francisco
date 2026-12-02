@@ -231,7 +231,7 @@ INSERT INTO detalle_venta
 
 
 INSERT INTO trabajador_optica (nombre, correo, contrasena, estado, nombre_usuario, tipo_usuario) VALUES
-('ale', 'correo@gmail.com', '1234', 'Activo', 'ale', 'Administrador');
+('ale', 'alejandro.gamergood@gmail.com', '1234', 'Activo', 'ale', 'Administrador');
 
 
 INSERT INTO historial_stock

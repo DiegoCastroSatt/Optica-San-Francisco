@@ -20,7 +20,7 @@ La aplicación utiliza MySQL 8.0 (Compose principal y Compose E2E) con `utf8mb4`
 | `detalle_venta` | `id_venta`, producto opcional, nombre, cantidad, precio unitario y subtotal. FKs a venta y producto. |
 | `roles_trabajadores` | Rol de personal y permisos serializados. |
 | `trabajador_optica` | Personal, tipo de usuario, rol y administrador creador. Check limita tipo a Administrador/Trabajador y exige rol al trabajador. |
-| `historial_stock` | Movimientos/historial de stock, producto y trabajador responsable; ambas relaciones restringen eliminación. |
+| `historial_stock` | Movimientos/historial de stock, producto y trabajador responsable; al eliminar producto los movimientos se eliminan en cascada. |
 | `horarios_atencion` | `id_administrador`, `fecha`, `hora_inicio`, `hora_fin`, estado `Habilitada`/`Inhabilitada`; combinación fecha/hora de inicio única. |
 | `reservas` | Cliente, horario, motivo, hashes de tokens y marcas de recordatorio; estado `Pendiente`, `Confirmada`, `Cancelada` o `Realizada`. La API controla reserva activa única por horario. |
 | `correos_reservas` | Cola de notificaciones con `id_reserva`, `id_horario`, tipo, destinatario, asunto, cuerpo HTML protegido y reintentos. El esquema no declara FK para `id_reserva` ni `id_horario`. |
@@ -29,7 +29,8 @@ La aplicación utiliza MySQL 8.0 (Compose principal y Compose E2E) con `utf8mb4`
 | `intentos_correo_pedidos` | Intentos asociados a correo de pedido; FK con borrado en cascada. |
 | `tipos_rostro` | Tipos de rostro administrables para la recomendación. |
 | `formas_lente` | Formas de lente usadas por el módulo de marcos. |
-| `resenas_productos` | Reseña de cliente/producto; calificación 1–5 y una reseña por cliente/producto. |
+| `resenas_productos` | Reseña de cliente/producto; calificación 1–5 y una reseña por cliente/producto. Al eliminar producto se eliminan sus reseñas en cascada. |
+| `avisos_reposicion` | Solicitudes de aviso por cliente/producto, fecha y estado; al eliminar producto también se eliminan los avisos asociados. |
 
 ## Relaciones y restricciones destacadas
 
@@ -57,13 +58,13 @@ erDiagram
   correos_pedidos ||--o{ intentos_correo_pedidos : intentos
 ```
 
-Además de las claves primarias, el esquema declara índices para recetas/cliente, pedidos/cliente y estado, reservas/horario y recordatorios, categoría/stock de productos, unicidades de cuenta/horario/catálogo/reseña y checks de tipo de personal/calificación. Las FKs especifican reglas de borrado: por ejemplo, producto→tipo de marco y venta→cliente usan `SET NULL`; historial stock restringe borrar producto/responsable; detalle de venta referencia sus padres. Consulta `schema.sql` para longitudes, tipos y reglas exactas.
+Además de las claves primarias, el esquema declara índices para recetas/cliente, pedidos/cliente y estado, reservas/horario y recordatorios, categoría/stock de productos, unicidades de cuenta/horario/catálogo/reseña y checks de tipo de personal/calificación. Las FKs especifican reglas de borrado: producto→tipo de marco y detalle de venta→producto usan `SET NULL`; al borrar un producto se eliminan sus avisos, reseñas e historial de stock. Los registros de ventas y sus detalles permanecen, pero el detalle deja `id_producto` en `NULL`. Consulta `schema.sql` para reglas exactas.
 
 ## Inicialización y actualización
 
 Para una instalación nueva, aplicar `database/schema.sql` a una base MySQL vacía con una cuenta autorizada para crear el esquema y sus tablas. En la nube, confirmar previamente el nombre de la base asignada y los permisos disponibles. Los datos de ejemplo de `database/insert.sql` y los datos sintéticos de `database/e2e/` se reservan para entornos de prueba.
 
-Para una base existente, revisar el esquema instalado y aplicar solo los cambios pendientes. `database/migraciones/` contiene scripts SQL para cambios concretos, como la actualización de la clave foránea de pedidos y la creación de las tablas de encuestas. Antes de aplicar cambios en producción, disponer de un respaldo y validar los scripts en un entorno con la misma versión de MySQL.
+Para una base existente, revisar el esquema instalado y aplicar solo los cambios pendientes. `database/migraciones/` contiene scripts SQL para cambios concretos, incluida `005_eliminar_producto_con_dependencias.sql`, que habilita el borrado en cascada para historial de stock, avisos y reseñas relacionados con un producto. Aplicar esa migración borra esos registros cuando se elimine el producto; las ventas se conservan con la referencia del detalle en `NULL`. Antes de aplicar cambios en producción, disponer de un respaldo y validar los scripts en un entorno con la misma versión de MySQL.
 
 ## Despliegue en la nube
 

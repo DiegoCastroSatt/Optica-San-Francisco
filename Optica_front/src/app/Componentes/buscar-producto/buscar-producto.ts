@@ -413,7 +413,11 @@ export class BuscarProductoComponent implements OnInit {
 
   protected eliminarProducto(): void {
     const producto = this.productoSeleccionado();
-    if (!producto || !confirm(`¿Está seguro de que desea eliminar el artículo "${producto.nombre}"?`)) {
+    if (!producto || !confirm(
+      `¿Está seguro de que desea eliminar el artículo "${producto.nombre}"? ` +
+      'También se borrarán su historial de stock, reseñas y avisos de reposición. ' +
+      'Los detalles de ventas se conservarán sin vincular al producto.'
+    )) {
       return;
     }
 

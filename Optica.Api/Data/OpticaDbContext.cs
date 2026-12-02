@@ -474,7 +474,7 @@ public class OpticaDbContext : DbContext
             entity.Property(r => r.FechaActualizacionUtc).HasColumnName("fecha_actualizacion_utc");
             entity.HasIndex(r => new { r.IdCliente, r.IdProducto }).IsUnique();
             entity.HasOne(r => r.Cliente).WithMany().HasForeignKey(r => r.IdCliente).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne(r => r.Producto).WithMany().HasForeignKey(r => r.IdProducto).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.Producto).WithMany().HasForeignKey(r => r.IdProducto).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AvisoReposicion>(entity =>
@@ -489,7 +489,7 @@ public class OpticaDbContext : DbContext
             entity.HasIndex(a => new { a.IdProducto, a.Estado });
             entity.HasIndex(a => new { a.Rut, a.Estado });
             entity.HasOne(a => a.Producto).WithMany().HasForeignKey(a => a.IdProducto)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<HistorialStock>(entity =>
@@ -504,7 +504,7 @@ public class OpticaDbContext : DbContext
             entity.Property(h => h.ValorAnterior).HasColumnName("valor_anterior");
             entity.Property(h => h.ValorActual).HasColumnName("valor_actual");
             entity.Property(h => h.FechaCambio).HasColumnName("fecha_cambio").HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.HasOne<Producto>().WithMany().HasForeignKey(h => h.IdProducto).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Producto>().WithMany().HasForeignKey(h => h.IdProducto).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Trabajador>().WithMany().HasForeignKey(h => h.IdResponsable).OnDelete(DeleteBehavior.Restrict);
         });
 
