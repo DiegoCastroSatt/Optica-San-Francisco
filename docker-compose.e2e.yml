@@ -48,6 +48,8 @@ services:
       Correo__UrlBaseFrontend: http://localhost:4200
       Correo__UsarTls: "false"
       DataProtection__KeysPath: /tmp/optica-e2e-dp-keys
+      # Las pruebas E2E inician sesión y se registran muchas veces desde la misma IP.
+      LimiteSolicitudes__Habilitado: "false"
     depends_on:
       database:
         condition: service_healthy

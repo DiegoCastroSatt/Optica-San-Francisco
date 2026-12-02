@@ -3,4 +3,96 @@
 
 \section{Ejecución local}
 
+\subsection{Configurar sesiones HTTP de desarrollo}
+
+En producción la API marca las cookies de sesión como seguras, por lo que el inicio de sesión no funciona sobre HTTP. Para ejecutar en local se crea, en la raíz del repositorio, el archivo \texttt{compose.local.yml} que cambia el ambiente a \texttt{Development}. Este archivo no debe aplicarse en la nube.
+
+\begin{listing}[htbp]
+\begin{minted}{yaml}
+services:
+  backend:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+\end{minted}
+\caption{Contenido de \texttt{compose.local.yml}.}
+\end{listing}
+
+\subsection{Construir e iniciar}
+
+Con el \texttt{.env} ya configurado (capítulo 3), se construyen e inician los tres servicios. No hay que repetir el \texttt{cp} si ya existe un \texttt{.env} configurado.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+docker compose -f docker-compose.yml -f compose.local.yml config --quiet
+docker compose -f docker-compose.yml -f compose.local.yml up -d --build
+docker compose ps
+docker compose logs --tail=80 backend
+\end{minted}
+\caption{Construcción e inicio de la plataforma en local.}
+\end{listing}
+
+La primera vez, MySQL carga \texttt{database/schema.sql} al crear un volumen vacío; hay que esperar a que el servicio \texttt{database} esté saludable. Las migraciones de una base previa no se ejecutan automáticamente (ver capítulo 6).
+
+\begin{center}
+\begin{tabular}{|p{4.5cm}|p{8.5cm}|}
+\hline
+\textbf{Acceso} & \textbf{Dirección} \\
+\hline
+Aplicación & \texttt{http://localhost:4200} \\
+\hline
+API y Swagger & \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}localhost:\allowbreak{}8080/\allowbreak{}swagger} \\
+\hline
+MySQL desde el equipo & \texttt{127.0.0.1:3307}, base \texttt{optica\_db} \\
+\hline
+MySQL desde la API & \texttt{database:3306} (dentro de Compose) \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Datos de demostración}
+
+Para trabajar con datos de ejemplo se importa \texttt{database/insert.sql} únicamente en la base local de pruebas. Sus credenciales y registros son de ejemplo y nunca deben cargarse en una base de producción. Para crear un administrador propio, véase la sección \emph{Creación del primer administrador} del capítulo 6.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+docker exec -i optica-mysql sh -c \
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot optica_db' \
+  < database/insert.sql
+curl -f "http://localhost:8080/api/Productos/pagina?pagina=1&tamano=1"
+\end{minted}
+\caption{Carga de datos de ejemplo y comprobación de la API.}
+\end{listing}
+
+Las fotos subidas se conservan en \texttt{Optica.\allowbreak{}Api/\allowbreak{}wwwroot/\allowbreak{}uploads}.
+
+\subsection{Detener o actualizar}
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+docker compose stop
+# Para actualizar: volver a ejecutar "up -d --build" con los dos archivos.
+# "down" conserva los volúmenes; "down -v" los elimina (borra los datos).
+\end{minted}
+\caption{Detención y actualización de los servicios.}
+\end{listing}
+
+\textbf{Precaución:} \texttt{docker compose down -v} borra el volumen de MySQL y, con él, todos los datos. No debe usarse como procedimiento rutinario.
+
+\subsection{Ejecución sin Docker}
+
+Para desarrollo directo se inicia solo MySQL, se configura la variable \texttt{ConnectionStrings\_\allowbreak{}\_\allowbreak{}OpticaDb} y se ejecuta la API con \texttt{ASPNETCORE\_\allowbreak{}ENVIRONMENT=\allowbreak{}Development}. En otra terminal se inicia el frontend.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+dotnet run --no-launch-profile --project Optica.Api --urls http://localhost:8080
+
+cd Optica_front
+npm ci
+npm start
+\end{minted}
+\caption{Ejecución directa de API y frontend.}
+\end{listing}
+
+La API debe mantenerse en el puerto 8080 para coincidir con lo que espera el frontend.
+
 \end{document}

@@ -3,4 +3,81 @@
 
 \section{Configuración}
 
+La configuración local se crea copiando la plantilla del repositorio.
+
+\begin{listing}[htbp]
+\begin{minted}{bash}
+cp .env.example .env
+\end{minted}
+\caption{Creación del archivo de configuración local.}
+\end{listing}
+
+El archivo \texttt{.env} está excluido de Git y Docker Compose lo lee desde la raíz del repositorio. Hay que elegir una contraseña propia para \texttt{MYSQL\_ROOT\_PASSWORD}; no tiene valor predeterminado. Nunca se debe publicar el \texttt{.env}, ni compartir respaldos, hashes de contraseñas o claves del proveedor de correo.
+
+\begin{center}
+\begin{tabular}{|p{5.2cm}|p{7.8cm}|}
+\hline
+\textbf{Variable en \texttt{.env}} & \textbf{Para qué sirve} \\
+\hline
+\texttt{MYSQL\_ROOT\_PASSWORD} & Contraseña del MySQL local. Es obligatoria. \\
+\hline
+\texttt{SMTP\_HOST}, \texttt{SMTP\_PORT} & Servidor y puerto de correo. El puerto de ejemplo es 587. \\
+\hline
+\texttt{SMTP\_USERNAME}, \texttt{SMTP\_PASSWORD} & Credenciales SMTP. Se dejan vacías si no se habilita el correo. \\
+\hline
+\texttt{SMTP\_FROM}, \texttt{SMTP\_FROM\_NAME} & Dirección y nombre visible del remitente. \\
+\hline
+\texttt{SMTP\_USE\_TLS} & \texttt{true} para usar TLS en SMTP. \\
+\hline
+\texttt{EMAIL\_\allowbreak{}FRONTEND\_\allowbreak{}BASE\_\allowbreak{}URL} & Origen público de los enlaces al frontend. En local, \texttt{http://localhost:4200}. \\
+\hline
+\texttt{EMAIL\_API\_BASE\_URL} & Origen de los enlaces a la API. En local, \texttt{http://localhost:8080}. \\
+\hline
+\end{tabular}
+\end{center}
+
+A continuación se muestra un \texttt{.env} equivalente, sin secretos reales. El marcador debe reemplazarse y no dejarse como contraseña.
+
+\begin{listing}[htbp]
+\begin{minted}{text}
+MYSQL_ROOT_PASSWORD=<CONTRASENA_LOCAL>
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM=
+SMTP_FROM_NAME=Centro Óptico San Francisco
+SMTP_USE_TLS=true
+EMAIL_FRONTEND_BASE_URL=http://localhost:4200
+EMAIL_API_BASE_URL=http://localhost:8080
+\end{minted}
+\caption{Ejemplo de \texttt{.env} local sin credenciales.}
+\end{listing}
+
+El correo es opcional para consultar el catálogo, pero es necesario para probar confirmaciones de cuenta, recuperación de contraseña y avisos. La API valida que \texttt{Correo:UrlBaseApi} sea HTTPS; solo admite HTTP cuando apunta a localhost. No se debe reutilizar la configuración de producción para pruebas locales.
+
+\subsection{Archivos que intervienen}
+
+\begin{center}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Archivo} & \textbf{Responsabilidad} \\
+\hline
+\texttt{.env.example}, \texttt{.env} & Plantilla versionada y valores privados locales. \\
+\hline
+\texttt{docker-compose.yml} & Servicios, puertos, variables y volúmenes locales. \\
+\hline
+\texttt{Optica.Api/Program.cs} & Conexión, cookies, CORS, servicios y rutas de la API. \\
+\hline
+Dockerfiles de API y frontend & Compilación y arranque de cada servicio. \\
+\hline
+\texttt{Optica\_\allowbreak{}front/\allowbreak{}src/\allowbreak{}server.\allowbreak{}ts} & Servidor Express y proxy hacia la API. \\
+\hline
+\texttt{database/schema.sql} y \texttt{database/migraciones/} & Esquema inicial y cambios manuales para bases existentes. \\
+\hline
+\end{tabular}
+\end{center}
+
+Render no lee el \texttt{.env} del equipo: las variables se registran en la sección \emph{Environment} de cada servicio. El doble guion bajo representa los niveles de la configuración de .NET; por ejemplo, \texttt{Correo\_\_Remitente} equivale a \texttt{Correo:Remitente}.
+
 \end{document}

@@ -120,6 +120,21 @@ describe('LoginComponent', () => {
     expect(component.errorLogin()).toContain('Si no tienes cuenta');
   });
 
+  it('muestra el mensaje de la API cuando se superan los intentos de inicio de sesión', () => {
+    servicio.iniciarSesion.mockReturnValueOnce(throwError(() => ({
+      status: 429,
+      error: { mensaje: 'Hiciste demasiadas solicitudes en poco tiempo. Espera unos minutos e inténtalo nuevamente.' }
+    })));
+    component.correo = 'ana@example.test';
+    component.contrasena = 'Optica123!';
+
+    component.iniciarSesion();
+    fixture.detectChanges();
+
+    expect(component.errorLogin()).toBe('Hiciste demasiadas solicitudes en poco tiempo. Espera unos minutos e inténtalo nuevamente.');
+    expect(component.cargandoLogin()).toBe(false);
+  });
+
   it('envía una solicitud de recuperación por RUT y permite confirmar el código', () => {
     component.correoRecuperacion = '12.345.678-5';
     component.enviarRecuperacion();

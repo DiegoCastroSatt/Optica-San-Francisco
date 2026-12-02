@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Optica.Api.Modules.Accesos;
 using Optica.Api.Modules.Autenticacion.DTOs;
 using Optica.Api.Modules.Autenticacion.Services;
@@ -15,6 +16,7 @@ public sealed class InicioSesionController(InicioSesionService inicioSesion, Rec
 {
     [AllowAnonymous]
     [HttpPost]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     public async Task<ActionResult<ResultadoInicioSesion>> Iniciar(LoginClienteRequest request, CancellationToken ct)
     {
         var resultado = await inicioSesion.IniciarAsync(request, ct);
@@ -42,6 +44,7 @@ public sealed class InicioSesionController(InicioSesionService inicioSesion, Rec
 
     [AllowAnonymous]
     [HttpPost("/api/Autenticacion/recuperacion/solicitar")]
+    [EnableRateLimiting(LimitesSolicitudes.EnvioCorreo)]
     public async Task<IActionResult> SolicitarRecuperacion(SolicitarRecuperacionRequest request, CancellationToken ct)
     {
         try
@@ -59,6 +62,7 @@ public sealed class InicioSesionController(InicioSesionService inicioSesion, Rec
 
     [AllowAnonymous]
     [HttpPost("/api/Autenticacion/recuperacion/confirmar")]
+    [EnableRateLimiting(LimitesSolicitudes.Credenciales)]
     public async Task<IActionResult> ConfirmarRecuperacion(ConfirmarRecuperacionRequest request, CancellationToken ct)
     {
         try

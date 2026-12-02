@@ -3,10 +3,54 @@
 
 \section{Arquitectura de la plataforma}
 
-La estructura general de la plataforma es la siguiente.
+La plataforma del Centro Óptico San Francisco reúne la vitrina pública de productos y citas, el portal de clientes y las herramientas internas del personal. Se compone de tres piezas principales y un servicio de correo externo.
 
+\begin{center}
+\begin{tabular}{|p{3cm}|p{6cm}|p{4cm}|}
+\hline
+\textbf{Componente} & \textbf{Tecnología} & \textbf{Puerto en local} \\
+\hline
+Frontend & Angular 21 con servidor Express (SSR) sobre Node 22 & 4200 (4000 dentro del contenedor) \\
+\hline
+API & ASP.NET Core sobre .NET 10 & 8080 \\
+\hline
+Base de datos & MySQL 8.0 con \texttt{utf8mb4} & 3307 (3306 dentro del contenedor) \\
+\hline
+Correo & Brevo por HTTPS o un servidor SMTP & --- \\
+\hline
+\end{tabular}
+\end{center}
+
+En local, el navegador abre \texttt{localhost:4200} y la aplicación llama a la API en \texttt{localhost:8080}. En la nube, el navegador solo habla con el dominio HTTPS del frontend: el servidor Express reenvía las rutas \texttt{/api} y \texttt{/uploads} hacia la API, lo que permite mantener las cookies de sesión bajo un mismo dominio. La API accede a MySQL y envía las notificaciones por correo. Las imágenes de productos y recetas se guardan como archivos en el servidor de la API; MySQL solo almacena sus rutas.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, text width=2.5cm, minimum height=1.1cm, font=\small},
+  arr/.style={-{Stealth}, thick},
+  lab/.style={font=\scriptsize, align=center}]
+\node[box] (nav) {Navegador\\(clientes y personal)};
+\node[box, right=2.4cm of nav] (front) {Frontend\\Angular SSR + Express};
+\node[box, right=2.4cm of front] (api) {API\\ASP.NET Core};
+\node[box, below=1.4cm of api] (db) {Base de datos\\MySQL 8.0};
+\node[box, above=1.4cm of api] (mail) {Correo\\Brevo / SMTP};
+\node[box, below=1.4cm of front] (disk) {Archivos\\(uploads y claves)};
+\draw[arr] (nav) -- node[lab, above]{HTTPS} (front);
+\draw[arr] (front) -- node[lab, above]{proxy\\/api y /uploads} (api);
+\draw[arr] (api) -- node[lab, right]{SQL} (db);
+\draw[arr] (api) -- node[lab, right]{HTTPS / SMTP} (mail);
+\draw[arr] (api.south west) -- node[lab, below left]{lee y escribe} (disk.north east);
+\end{tikzpicture}
+\caption{Componentes de la plataforma y sus comunicaciones.}
+\end{figure}
+
+En local, además, el navegador puede llamar a la API directamente en \texttt{localhost:8080}.
+
+La estructura general del repositorio es la siguiente.
+
+\begin{samepage}
 \dirtree{%
-.1 Optica-San-Franciso.
+.1 Optica-San-Francisco.
 .2 Optica.Api.
 .3 Data.
 .3 Modules.
@@ -18,5 +62,6 @@ La estructura general de la plataforma es la siguiente.
 .2 docs.
 .3 Manual de Despliegue.
 }
+\end{samepage}
 
 \end{document}
