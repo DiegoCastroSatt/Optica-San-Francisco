@@ -273,13 +273,14 @@ public class ProductoService : IProductoService
             }
         }
         catch (DbUpdateException ex) when (
-            ex.Message.Contains("FOREIGN KEY", StringComparison.OrdinalIgnoreCase)
-            || ex.Message.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
-            || ex.Message.Contains("ventas", StringComparison.OrdinalIgnoreCase)
-            || ex.Message.Contains("detalle_venta", StringComparison.OrdinalIgnoreCase)
-            || ex.Message.Contains("asociado", StringComparison.OrdinalIgnoreCase))
+            ex.ToString().Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || ex.ToString().Contains("fk_historial_stock_producto", StringComparison.OrdinalIgnoreCase)
+            || ex.ToString().Contains("fk_avisos_reposicion_producto", StringComparison.OrdinalIgnoreCase)
+            || ex.ToString().Contains("fk_resena_producto", StringComparison.OrdinalIgnoreCase)
+            || ex.ToString().Contains("fk_detalle_producto", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("No se puede eliminar el producto porque está asociado a ventas o detalles de venta.", ex);
+            throw new InvalidOperationException(
+                "No se puede eliminar el producto porque existe una relación que impide el borrado.", ex);
         }
 
         foreach (var ruta in producto.RutasImagenes) EliminarImagen(ruta);

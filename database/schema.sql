@@ -107,7 +107,7 @@ CREATE TABLE avisos_reposicion (
         ON UPDATE CASCADE,
     CONSTRAINT fk_avisos_reposicion_producto
         FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
-        ON DELETE RESTRICT,
+        ON DELETE CASCADE,
     INDEX idx_avisos_reposicion_producto_estado (id_producto, estado),
     INDEX idx_avisos_reposicion_rut_estado (rut, estado)
 );
@@ -191,7 +191,7 @@ CREATE TABLE historial_stock (
     valor_actual INT NOT NULL,
     fecha_cambio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_historial_stock_producto
-        FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE RESTRICT,
+        FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE CASCADE,
     CONSTRAINT fk_historial_stock_responsable
         FOREIGN KEY (id_responsable) REFERENCES trabajador_optica(id_trabajador) ON DELETE RESTRICT
 );
@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS resenas_productos (
     CONSTRAINT uq_resena_cliente_producto UNIQUE (id_cliente, id_producto),
     CONSTRAINT ck_resena_calificacion CHECK (calificacion BETWEEN 1 AND 5),
     CONSTRAINT fk_resena_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente) ON DELETE RESTRICT,
-    CONSTRAINT fk_resena_producto FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE RESTRICT
+    CONSTRAINT fk_resena_producto FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE CASCADE
 );
 
 -- Encuestas de satisfacción por atención: control de envío y de respuesta única.
