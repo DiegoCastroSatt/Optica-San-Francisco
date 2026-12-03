@@ -23,7 +23,7 @@ describe('AdminLayoutComponent', () => {
     component = fixture.componentInstance;
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
   });
 
@@ -62,7 +62,7 @@ describe('AdminLayoutComponent', () => {
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([
       { idProducto: 1, nombre: 'Armazón clásico', stock: 3, stockMinimo: 3 },
     ]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -76,7 +76,7 @@ describe('AdminLayoutComponent', () => {
 
     await vi.advanceTimersByTimeAsync(15_000);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.contador-notificaciones')).toBeNull();
@@ -99,22 +99,12 @@ describe('AdminLayoutComponent', () => {
     expect(fixture.nativeElement.querySelector('.panel-notificaciones').textContent).toContain('Se recibió una solicitud de reserva.');
   });
 
-  it('muestra las solicitudes abiertas como notificaciones persistentes hasta que se cierran', async () => {
+  it('muestra las solicitudes de reposición como una notificación conjunta', async () => {
     const http = TestBed.inject(HttpTestingController);
-    const solicitudes = [{
-      idAviso: 7,
-      rutCliente: '12345678-5',
-      nombreCliente: 'Cliente E2E',
-      correoCliente: 'cliente@example.invalid',
-      idProducto: 12,
-      nombreProducto: 'Armazón solicitado',
-      fecha: '2026-11-23T12:00:00Z',
-      estado: 'Abierta',
-    }];
 
     await vi.advanceTimersByTimeAsync(15_000);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush(solicitudes);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(2);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -122,20 +112,19 @@ describe('AdminLayoutComponent', () => {
     boton.click();
     fixture.detectChanges();
     const panel = fixture.nativeElement.querySelector('.panel-notificaciones') as HTMLElement;
-    expect(panel.textContent).toContain('Solicitud de reposición: Armazón solicitado');
-    expect(panel.textContent).toContain('Cliente E2E solicitó un aviso');
-    const solicitud = fixture.nativeElement.querySelector(
+    expect(panel.textContent).toContain('Usted tiene solicitudes de reposición de 2 clientes.');
+    expect(panel.querySelectorAll('[data-tipo="advertencia"]')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.contador-notificaciones')?.textContent).toContain('1');
+    const notificacion = fixture.nativeElement.querySelector(
       '.panel-notificaciones [data-tipo="advertencia"]'
     ) as HTMLElement;
-    expect(solicitud).not.toBeNull();
-    expect(solicitud.classList.contains('notificacion-sistema')).toBe(true);
+    expect(notificacion).not.toBeNull();
+    expect(notificacion.classList.contains('notificacion-sistema')).toBe(true);
     expect(fixture.nativeElement.querySelector('.boton-eliminar-notificacion')).toBeNull();
 
     await vi.advanceTimersByTimeAsync(15_000);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([
-      { ...solicitudes[0], estado: 'Cerrada' },
-    ]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.contador-notificaciones')).toBeNull();
@@ -146,12 +135,12 @@ describe('AdminLayoutComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     await vi.advanceTimersByTimeAsync(15_000);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush({}, { status: 500, statusText: 'Error' });
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
 
     await vi.advanceTimersByTimeAsync(15_000);
     http.expectOne('http://localhost:8080/api/Productos/stock-bajo').flush([]);
-    http.expectOne('http://localhost:8080/api/AvisosReposicion').flush([]);
+    http.expectOne('http://localhost:8080/api/AvisosReposicion/notificaciones').flush(0);
     await fixture.whenStable();
 
     (fixture.nativeElement.querySelector('.boton-notificaciones') as HTMLButtonElement).click();
@@ -181,7 +170,7 @@ describe('AdminLayoutComponent', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     const http = TestBed.inject(HttpTestingController);
     http.expectNone('http://localhost:8080/api/Productos/stock-bajo');
-    http.expectNone('http://localhost:8080/api/AvisosReposicion');
+    http.expectNone('http://localhost:8080/api/AvisosReposicion/notificaciones');
   });
 
 });

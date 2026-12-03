@@ -53,7 +53,7 @@ export class AdminLayoutComponent {
         exhaustMap(() =>
           !this.sesion.puede('inventario')
             ? EMPTY
-            : this.solicitudesService.obtenerTodas().pipe(
+            : this.solicitudesService.obtenerCantidadClientesConSolicitudesAbiertas().pipe(
                 catchError(() => {
                   this.errorSolicitudes.set(true);
                   return EMPTY;
@@ -62,9 +62,9 @@ export class AdminLayoutComponent {
         ),
         takeUntilDestroyed(),
       )
-      .subscribe((avisos) => {
+      .subscribe((cantidadClientes) => {
         this.errorSolicitudes.set(false);
-        this.servicioNotificaciones.actualizarSolicitudesReposicion(avisos);
+        this.servicioNotificaciones.actualizarSolicitudesReposicion(cantidadClientes);
       });
   }
 

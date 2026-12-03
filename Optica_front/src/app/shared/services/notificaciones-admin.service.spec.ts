@@ -9,26 +9,19 @@ describe('NotificacionesAdminService', () => {
     service = TestBed.inject(NotificacionesAdminService);
   });
 
-  it('mantiene una notificación de reposición persistente e idempotente entre actualizaciones', () => {
-    const aviso = {
-      idAviso: 7,
-      nombreCliente: 'Cliente de prueba',
-      nombreProducto: 'Armazón agotado',
-      estado: 'Abierta' as const
-    };
-
-    service.actualizarSolicitudesReposicion([aviso]);
-    const primeraNotificacion = service.notificaciones().find(item => item.idAvisoReposicion === aviso.idAviso);
+  it('mantiene una única notificación conjunta persistente e idempotente', () => {
+    service.actualizarSolicitudesReposicion(3);
+    const primeraNotificacion = service.notificaciones().find(item => item.solicitudesReposicion);
 
     expect(primeraNotificacion).toMatchObject({
-      titulo: 'Solicitud de reposición: Armazón agotado',
-      mensaje: 'Cliente de prueba solicitó un aviso cuando el producto vuelva a estar disponible.',
+      titulo: 'Solicitudes de reposición',
+      mensaje: 'Usted tiene solicitudes de reposición de 3 clientes.',
       tipo: 'advertencia',
       persistente: true
     });
     expect(primeraNotificacion).toBeDefined();
 
-    service.actualizarSolicitudesReposicion([aviso]);
+    service.actualizarSolicitudesReposicion(3);
     expect(service.notificaciones()).toHaveLength(1);
     expect(service.notificaciones()[0]?.id).toBe(primeraNotificacion?.id);
 
@@ -36,19 +29,14 @@ describe('NotificacionesAdminService', () => {
     expect(service.notificaciones()).toHaveLength(1);
   });
 
-  it('usa el formato de advertencia tanto para stock bajo como para solicitudes de reposición', () => {
+  it('usa el formato de advertencia tanto para stock bajo como para la notificación conjunta', () => {
     service.actualizarAlertasStockBajo([{
       idProducto: 3,
       nombre: 'Armazón bajo',
       stock: 0,
       stockMinimo: 2
     }]);
-    service.actualizarSolicitudesReposicion([{
-      idAviso: 7,
-      nombreCliente: 'Cliente de prueba',
-      nombreProducto: 'Armazón agotado',
-      estado: 'Abierta'
-    }]);
+    service.actualizarSolicitudesReposicion(2);
 
     expect(service.notificaciones().map(item => item.tipo)).toEqual([
       'advertencia',
@@ -56,21 +44,11 @@ describe('NotificacionesAdminService', () => {
     ]);
   });
 
-  it('retira la notificación cuando la solicitud se cierra sin perder las demás', () => {
+  it('retira la notificación conjunta cuando ya no hay solicitudes sin perder las demás', () => {
     service.agregar({ titulo: 'Otra notificación', mensaje: 'Se conserva.' });
-    service.actualizarSolicitudesReposicion([{
-      idAviso: 7,
-      nombreCliente: 'Cliente de prueba',
-      nombreProducto: 'Armazón agotado',
-      estado: 'Abierta'
-    }]);
+    service.actualizarSolicitudesReposicion(1);
 
-    service.actualizarSolicitudesReposicion([{
-      idAviso: 7,
-      nombreCliente: 'Cliente de prueba',
-      nombreProducto: 'Armazón agotado',
-      estado: 'Cerrada'
-    }]);
+    service.actualizarSolicitudesReposicion(0);
 
     expect(service.notificaciones()).toHaveLength(1);
     expect(service.notificaciones()[0]?.titulo).toBe('Otra notificación');

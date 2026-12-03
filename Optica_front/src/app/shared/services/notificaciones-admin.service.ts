@@ -9,7 +9,7 @@ export interface NotificacionAdmin {
   tipo: TipoNotificacionAdmin;
   persistente?: boolean;
   idProductoStockBajo?: number;
-  idAvisoReposicion?: number;
+  solicitudesReposicion?: boolean;
 }
 
 export interface NuevaNotificacionAdmin {
@@ -53,34 +53,24 @@ export class NotificacionesAdminService {
     this.elementos.set([...alertasStock, ...otrasNotificaciones]);
   }
 
-  actualizarSolicitudesReposicion(
-    avisos: readonly {
-      idAviso: number;
-      nombreCliente: string;
-      nombreProducto: string;
-      estado: 'Abierta' | 'Cerrada';
-    }[]
-  ): void {
+  actualizarSolicitudesReposicion(cantidadClientes: number): void {
     const notificacionesActuales = this.elementos();
     const otrasNotificaciones = notificacionesActuales.filter(
-      notificacion => notificacion.idAvisoReposicion === undefined
+      notificacion => !notificacion.solicitudesReposicion
     );
-    const notificacionesReposicion = avisos
-      .filter(aviso => aviso.estado === 'Abierta')
-      .map(aviso => {
-        const notificacionExistente = notificacionesActuales.find(
-          notificacion => notificacion.idAvisoReposicion === aviso.idAviso
-        );
-
-        return {
+    const notificacionExistente = notificacionesActuales.find(
+      notificacion => notificacion.solicitudesReposicion
+    );
+    const notificacionesReposicion = cantidadClientes > 0
+      ? [{
           id: notificacionExistente?.id ?? this.siguienteId++,
-          idAvisoReposicion: aviso.idAviso,
-          titulo: `Solicitud de reposición: ${aviso.nombreProducto}`,
-          mensaje: `${aviso.nombreCliente} solicitó un aviso cuando el producto vuelva a estar disponible.`,
+          titulo: 'Solicitudes de reposición',
+          mensaje: `Usted tiene solicitudes de reposición de ${cantidadClientes} clientes.`,
           tipo: 'advertencia' as const,
-          persistente: true
-        };
-      });
+          persistente: true,
+          solicitudesReposicion: true
+        }]
+      : [];
 
     this.elementos.set([...notificacionesReposicion, ...otrasNotificaciones]);
   }
